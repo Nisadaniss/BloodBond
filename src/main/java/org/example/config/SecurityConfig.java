@@ -14,6 +14,9 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable()) // arayüzü bağlarken tekrar ele alacağız
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/users/register", "/error").permitAll()
+                        .requestMatchers("/api/donors/**").hasRole("DONOR")
+                        .requestMatchers("/api/donations/**").hasRole("DONOR")
+                        .requestMatchers("/api/hospital/**").hasRole("HOSPITAL")
                         .anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())
                 .build();
