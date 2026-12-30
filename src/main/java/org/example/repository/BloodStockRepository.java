@@ -11,4 +11,8 @@ public interface BloodStockRepository extends JpaRepository<BloodStock, Long> {
     Optional<BloodStock> findByHospitalIdAndBloodGroupAndComponentAndExpiresOn(
             Long hospitalId, BloodGroup bloodGroup, BloodComponent component, LocalDate expiresOn);
     List<BloodStock> findByHospitalId(Long hospitalId);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    List<BloodStock> findByHospitalIdAndBloodGroupAndComponentAndExpiresOnAfterOrderByExpiresOn(
+            Long hospitalId, BloodGroup bloodGroup, BloodComponent component, LocalDate date);
 }

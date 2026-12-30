@@ -46,4 +46,6 @@ public class DonorProfile {
     public int getWeightKg() { return weightKg; }
     public String getCity() { return city; }
     public boolean isBrotherhoodConsent() { return brotherhoodConsent; }
+
+    public Long getUserId() { return userId; }
 }

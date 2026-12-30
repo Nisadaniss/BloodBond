@@ -37,4 +37,6 @@ public class BloodStock {
     public BloodComponent getComponent() { return component; }
     public int getUnits() { return units; }
     public LocalDate getExpiresOn() { return expiresOn; }
+
+    public void remove(int amount) { units -= amount; }
 }
