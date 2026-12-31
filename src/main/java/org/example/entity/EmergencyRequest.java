@@ -18,4 +18,5 @@ public class EmergencyRequest {
         this.requestId = requestId;
         this.description = description;
     }
+    public Long getId() { return id; }
 }

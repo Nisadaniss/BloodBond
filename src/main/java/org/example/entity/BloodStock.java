@@ -39,4 +39,6 @@ public class BloodStock {
     public LocalDate getExpiresOn() { return expiresOn; }
 
     public void remove(int amount) { units -= amount; }
+
+    public void add(int amount) { units += amount; }
 }

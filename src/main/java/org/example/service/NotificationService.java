@@ -35,7 +35,7 @@ public class NotificationService {
                         "Acil kan ihtiyacı: " + hospital.getName())));
     }
 
-    private boolean isEligible(DonorProfile donor) {
+    public boolean isEligible(DonorProfile donor) {
         LocalDate last = donations
                 .findFirstByDonorIdAndStatusOrderByAppointmentAtDesc(donor.getId(), DonationStatus.APPROVED)
                 .map(d -> d.getAppointmentAt().toLocalDate())
