@@ -18,6 +18,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/donations/**").hasRole("DONOR")
                         .requestMatchers("/api/hospital/**").hasRole("HOSPITAL")
                         .requestMatchers("/api/emergencies/**").hasRole("DONOR")
+                        .requestMatchers("/api/brotherhood/**").hasRole("DONOR")
                         .anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())
                 .build();

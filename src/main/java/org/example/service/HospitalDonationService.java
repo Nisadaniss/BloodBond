@@ -16,16 +16,18 @@ public class HospitalDonationService {
     private final DonorProfileRepository donors;
     private final BloodStockRepository stocks;
     private final StockMovementRepository movements;
+    BrotherhoodService brotherhood;
 
     public HospitalDonationService(UserRepository users, HospitalRepository hospitals,
                                    BloodDonationRepository donations, DonorProfileRepository donors,
-                                   BloodStockRepository stocks, StockMovementRepository movements) {
+                                   BloodStockRepository stocks, StockMovementRepository movements, BrotherhoodService brotherhood) {
         this.users = users;
         this.hospitals = hospitals;
         this.donations = donations;
         this.donors = donors;
         this.stocks = stocks;
         this.movements = movements;
+        this.brotherhood = brotherhood;
     }
 
     @Transactional
@@ -45,6 +47,9 @@ public class HospitalDonationService {
         stock.addOne();
         stock = stocks.save(stock);
         movements.save(new StockMovement(stock.getId(), 1, "Bağış #" + id));
+
+        brotherhood.matchFor(donor);
+
         return donation;
     }
 

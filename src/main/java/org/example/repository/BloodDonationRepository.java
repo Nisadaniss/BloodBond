@@ -16,4 +16,6 @@ public interface BloodDonationRepository extends JpaRepository<BloodDonation, Lo
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     Optional<BloodDonation> findLockedById(Long id);
+
+    long countByDonorIdAndStatus(Long donorId, DonationStatus status);
 }
