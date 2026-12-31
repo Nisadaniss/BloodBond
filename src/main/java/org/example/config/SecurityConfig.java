@@ -2,6 +2,7 @@ package org.example.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.web.SecurityFilterChain;
@@ -14,12 +15,16 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable()) // arayüzü bağlarken tekrar ele alacağız
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/users/register", "/error").permitAll()
-                        .requestMatchers("/api/donors/**").hasRole("DONOR")
-                        .requestMatchers("/api/donations/**").hasRole("DONOR")
-                        .requestMatchers("/api/hospital/**").hasRole("HOSPITAL")
-                        .requestMatchers("/api/emergencies/**").hasRole("DONOR")
-                        .requestMatchers("/api/brotherhood/**").hasRole("DONOR")
-                        .requestMatchers("/api/campaigns/*/participation").hasRole("DONOR")
+                        .requestMatchers("/api/donors/**", "/api/donations/**",
+                                "/api/brotherhood/**",
+                                "/api/campaigns/*/participation").hasRole("DONOR")
+                        .requestMatchers("/api/hospital/staff/**",
+                                "/api/hospital/campaigns").hasRole("HOSPITAL")
+                        .requestMatchers("/api/hospital/donations/**").hasAuthority("VERIFY")
+                        .requestMatchers("/api/hospital/transfers/**").hasAuthority("TRANSFER")
+                        .requestMatchers(HttpMethod.POST, "/api/hospital/requests/**").hasAuthority("STOCK")
+                        .requestMatchers(HttpMethod.PUT, "/api/hospital/requests/**").hasAuthority("STOCK")
+                        .requestMatchers("/api/hospital/**").hasAnyRole("HOSPITAL", "STAFF")
                         .anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())
                 .build();
