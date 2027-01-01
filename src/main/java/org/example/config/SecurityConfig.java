@@ -12,11 +12,13 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http
-                .csrf(csrf -> csrf.disable()) // arayüzü bağlarken tekrar ele alacağız
+                // Giriş bilgisi çerezde değil, her istekte başlıkta gittiği için CSRF kapalı
+                .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/users/register", "/error").permitAll()
+                        .requestMatchers("/", "/index.html", "/app.js", "/favicon.ico",
+                                "/api/users/register", "/error").permitAll()
                         .requestMatchers("/api/donors/**", "/api/donations/**",
-                                "/api/brotherhood/**",
+                                "/api/brotherhood/**", "/api/emergencies/**",
                                 "/api/campaigns/*/participation").hasRole("DONOR")
                         .requestMatchers("/api/hospital/staff/**",
                                 "/api/hospital/campaigns").hasRole("HOSPITAL")
