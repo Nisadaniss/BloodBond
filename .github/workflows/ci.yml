@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-test:
+    name: Unit Test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Birim ve Mockito testleri
+        run: mvn -B test
+      - name: Test raporlarini sakla
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: unit-test-raporlari
+          path: target/surefire-reports
+
+  integration-test:
+    name: Integration Test
+    needs: unit-test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: bloodbond_test
+          # Yalnizca bu gecici CI veritabani icin; sifre kullanilmaz
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Entegrasyon testleri (H2)
+        run: mvn -B test-compile failsafe:integration-test failsafe:verify "-Dit.test=*IT"
+      - name: H2 raporlarini ayir
+        run: mv target/failsafe-reports target/failsafe-reports-h2
+      - name: Entegrasyon testleri (PostgreSQL)
+        run: mvn -B test-compile failsafe:integration-test failsafe:verify -Ppostgres "-Dit.test=*IT"
+      - name: Test raporlarini sakla
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: integration-test-raporlari
+          path: target/failsafe-reports*
+
+  e2e-test:
+    name: E2E Test
+    needs: integration-test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: bloodbond_test
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      # GitHub CI degiskenini tanimladigi icin Chrome gorunmeden calisir
+      - name: Selenium testleri
+        run: mvn -B test-compile failsafe:integration-test failsafe:verify -Ppostgres '-Dit.test=BloodBondE2E*,BloodBondE2E$*'
+      - name: Test raporlarini sakla
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-test-raporlari
+          path: target/failsafe-reports
