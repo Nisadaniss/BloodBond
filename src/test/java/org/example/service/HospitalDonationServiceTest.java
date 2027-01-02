@@ -251,4 +251,15 @@ class HospitalDonationServiceTest {
         assertEquals(2, s.getUnits());
         verifyNoInteractions(movements);
     }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("255 karakteri aşan ret gerekçesi kabul edilmez")
+    void reject_whenGerekceCokUzun_hataFirlatir() {
+        IllegalArgumentException e = org.junit.jupiter.api.Assertions.assertThrows(
+                IllegalArgumentException.class,
+                () -> service.reject("h@test.com", 1L, "a".repeat(256)));
+
+        org.junit.jupiter.api.Assertions.assertEquals("Gerekçe en fazla 255 karakter olabilir",
+                e.getMessage());
+    }
 }

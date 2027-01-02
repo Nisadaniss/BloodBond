@@ -62,6 +62,9 @@ public class HospitalDonationService {
         if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("Ret gerekçesi zorunlu");
         }
+        if (reason.length() > 255) {
+            throw new IllegalArgumentException("Gerekçe en fazla 255 karakter olabilir");
+        }
         BloodDonation donation = pending(email, id);
         donation.reject(reason);
         return donation;

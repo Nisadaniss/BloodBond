@@ -68,4 +68,22 @@ class DtoValidationTest {
 
         assertEquals(fields, actual);
     }
+
+    @org.junit.jupiter.api.Test
+    @org.junit.jupiter.api.DisplayName("Veritabanı sınırını aşan metinler reddedilir")
+    void validate_whenMetinCokUzun_ihlalVerir() {
+        try (var factory = jakarta.validation.Validation.buildDefaultValidatorFactory()) {
+            var validator = factory.getValidator();
+            var profile = new DonorProfileRequest("a".repeat(101), "1".repeat(21),
+                    java.time.LocalDate.of(1995, 1, 1), org.example.enums.BloodGroup.A_POS, 70,
+                    "a".repeat(51), false);
+            String email = "a".repeat(60) + "@" + ("b".repeat(60) + ".").repeat(4) + "com";
+
+            org.junit.jupiter.api.Assertions.assertEquals(3, validator.validate(profile).size());
+            org.junit.jupiter.api.Assertions.assertFalse(validator.validate(
+                    new RegisterRequest(email, "123456789", org.example.enums.Role.DONOR)).isEmpty());
+            org.junit.jupiter.api.Assertions.assertFalse(validator.validate(
+                    new StaffRequest(email, "123456789", true, false, false)).isEmpty());
+        }
+    }
 }

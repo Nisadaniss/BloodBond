@@ -247,6 +247,12 @@ public class QualityAgent {
         }
     }
 
+    private static String profile(String name, String city) {
+        return "{\"fullName\":\"" + name + "\",\"birthDate\":\"" + LocalDate.now().minusYears(30)
+                + "\",\"bloodGroup\":\"A_POS\",\"weightKg\":70,\"city\":\"" + city
+                + "\",\"brotherhoodConsent\":false}";
+    }
+
     private String appointment(int daysAhead, boolean healthy) {
         return "{\"hospitalId\":" + hospitalId + ",\"component\":\"ERYTHROCYTE\",\"appointmentAt\":\""
                 + LocalDate.now().plusDays(daysAhead).atTime(10, 0) + ":00\",\"healthConfirmed\":"
@@ -283,7 +289,13 @@ public class QualityAgent {
                         "/api/hospital/stock/999999/remove?units=1&reason=x", null, 400),
                 new Scenario("Kontenjansız kampanya", "hospital", "POST", "/api/hospital/campaigns",
                         "{\"title\":\"K\",\"eventDate\":\"" + LocalDate.now().plusDays(5)
-                                + "\",\"capacity\":0}", 400));
+                                + "\",\"capacity\":0}", 400),
+                new Scenario("Çok uzun ad", "donor", "PUT", "/api/donors/me",
+                        profile("a".repeat(101), "Elazığ"), 400),
+                new Scenario("Çok uzun şehir", "donor", "PUT", "/api/donors/me",
+                        profile("donor", "a".repeat(51)), 400),
+                new Scenario("Çok uzun ret gerekçesi", "hospital", "PUT",
+                        "/api/hospital/donations/1/reject?reason=" + "a".repeat(256), null, 400));
         int passed = 0;
         report.append("\n### Sabit kurallar\n");
         for (Scenario s : rules) {
