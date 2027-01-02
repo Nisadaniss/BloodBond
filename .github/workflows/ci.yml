@@ -22,7 +22,11 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Birim ve Mockito testleri
-        run: mvn -B test jacoco:report
+        run: mvn -B test
+      - name: Kapsam raporu
+        # Test kalsa da rapor uretilir; is yine basarisiz sayilir
+        if: always()
+        run: mvn -B jacoco:report
       - name: Test raporlarini sakla
         if: always()
         uses: actions/upload-artifact@v7
