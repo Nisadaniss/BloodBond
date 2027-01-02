@@ -33,11 +33,15 @@ public class HospitalDonationService {
     @Transactional
     public BloodDonation approve(String email, Long id, BloodGroup testedGroup) {
         BloodDonation donation = pending(email, id);
+        if (donation.getAppointmentAt().toLocalDate().isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("Bağış randevu gününden önce onaylanamaz");
+        }
         DonorProfile donor = donors.findById(donation.getDonorId()).orElseThrow();
         if (donor.getBloodGroup() != testedGroup) {
             throw new IllegalArgumentException("Test edilen kan grubu profille uyuşmuyor");
         }
         donation.approve();
+        hospitals.findLockedById(donation.getHospitalId());
 
         LocalDate expires = LocalDate.now().plusDays(shelfLife(donation.getComponent()));
         BloodStock stock = stocks.findByHospitalIdAndBloodGroupAndComponentAndExpiresOn(
@@ -67,6 +71,29 @@ public class HospitalDonationService {
         return stocks.findByHospitalId(hospitalId(email));
     }
 
+    @Transactional
+    public BloodStock removeStock(String email, Long stockId, int units, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("Çıkış gerekçesi zorunlu");
+        }
+        if (reason.length() > 255) {
+            throw new IllegalArgumentException("Gerekçe en fazla 255 karakter olabilir");
+        }
+        if (units <= 0) {
+            throw new IllegalArgumentException("Miktar sıfırdan büyük olmalı");
+        }
+        Long hospitalId = hospitalId(email);
+        BloodStock stock = stocks.findLockedById(stockId)
+                .filter(s -> s.getHospitalId().equals(hospitalId))
+                .orElseThrow(() -> new IllegalArgumentException("Stok bulunamadı"));
+        if (units > stock.getUnits()) {
+            throw new IllegalArgumentException("Stok yetersiz");
+        }
+        stock.remove(units);
+        movements.save(new StockMovement(stock.getId(), -units, reason.trim()));
+        return stock;
+    }
+
     private BloodDonation pending(String email, Long id) {
         Long hospitalId = hospitalId(email);
         BloodDonation donation = donations.findLockedById(id)
@@ -90,4 +117,4 @@ public class HospitalDonationService {
             case PLASMA -> 365;
         };
     }
-}
+}

@@ -26,9 +26,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/hospital/transfers/**").hasAuthority("TRANSFER")
                         .requestMatchers(HttpMethod.POST, "/api/hospital/requests/**").hasAuthority("STOCK")
                         .requestMatchers(HttpMethod.PUT, "/api/hospital/requests/**").hasAuthority("STOCK")
+                        .requestMatchers(HttpMethod.POST, "/api/hospital/stock/**").hasAuthority("STOCK")
                         .requestMatchers("/api/hospital/**").hasAnyRole("HOSPITAL", "STAFF")
                         .anyRequest().authenticated())
                 .httpBasic(Customizer.withDefaults())
                 .build();
     }
-}
+}

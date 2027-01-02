@@ -43,6 +43,9 @@ public class TransferService {
     @Transactional
     public BloodTransfer approve(String email, Long id) {
         BloodTransfer t = pending(email, id);
+        // Kilitler hep aynı sırayla alınır; karşılıklı transferler birbirini bekleyip kilitlenmez
+        hospitals.findLockedById(Math.min(t.getFromHospitalId(), t.getToHospitalId()));
+        hospitals.findLockedById(Math.max(t.getFromHospitalId(), t.getToHospitalId()));
         List<BloodStock> available =
                 stocks.findByHospitalIdAndBloodGroupAndComponentAndExpiresOnAfterOrderByExpiresOn(
                         t.getFromHospitalId(), t.getBloodGroup(), t.getComponent(), LocalDate.now());

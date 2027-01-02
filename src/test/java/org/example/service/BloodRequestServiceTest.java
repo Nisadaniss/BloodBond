@@ -5,6 +5,8 @@ import org.example.entity.*;
 import org.example.enums.*;
 import org.example.repository.*;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -18,8 +20,10 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+@Tag("mockito")
 @ExtendWith(MockitoExtension.class)
 class BloodRequestServiceTest {
+
     @Mock UserRepository users;
     @Mock HospitalRepository hospitals;
     @Mock BloodRequestRepository requests;
@@ -58,9 +62,10 @@ class BloodRequestServiceTest {
                 any(), any(), any(), any())).thenReturn(List.of(list));
     }
 
+    @DisplayName("Bildirim yalnızca acil talepte gider")
     @ParameterizedTest
     @CsvSource({"true, 1", "false, 0"})
-    void bildirimYalnizcaAcilTalepteGider(boolean emergency, int calls) {
+    void create_whenAcilDegilse_bildirimGitmez(boolean emergency, int calls) {
         when(requests.save(any())).thenAnswer(i -> i.getArgument(0));
 
         service.create("h@test.com", new BloodRequestCreate(
@@ -70,15 +75,17 @@ class BloodRequestServiceTest {
         verify(notifications, times(calls)).notifyDonors(any(), eq(hospital));
     }
 
+    @DisplayName("Hastane kendi taleplerini listeler")
     @Test
-    void hastaneKendiTalepleriniListeler() {
+    void list_whenHastane_kendiTalepleri() {
         service.list("h@test.com");
 
         verify(requests).findByHospitalId(1L);
     }
 
+    @DisplayName("Stok son kullanma sırasına göre düşülür")
     @Test
-    void stokSirayaGoreDusulur() {
+    void fulfill_whenStokYeterli_sirayaGoreDusulur() {
         BloodRequest r = request(1L, 3);
         BloodStock first = stock(2);
         BloodStock second = stock(5);
@@ -92,8 +99,9 @@ class BloodRequestServiceTest {
         verify(movements, times(2)).save(any());
     }
 
+    @DisplayName("Boş stok kaydı atlanır")
     @Test
-    void bosStokAtlanir() {
+    void fulfill_whenBosStokVar_atlanir() {
         request(1L, 1);
         available(stock(0), stock(1));
 
@@ -102,21 +110,23 @@ class BloodRequestServiceTest {
         verify(movements, times(1)).save(any());
     }
 
+    @DisplayName("Yetersiz stokta hiçbir şey değişmez")
     @Test
-    void yetersizStoktaHicbirSeyDegismez() {
+    void fulfill_whenStokYetersiz_hicbirSeyDegismez() {
         BloodRequest r = request(1L, 3);
         BloodStock only = stock(2);
         available(only);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> service.fulfill("h@test.com", 1L));
+        assertEquals("Stok yetersiz", assertThrows(IllegalArgumentException.class,
+                () -> service.fulfill("h@test.com", 1L)).getMessage());
         assertEquals(2, only.getUnits());
         assertEquals(RequestStatus.PENDING, r.getStatus());
         verifyNoInteractions(movements);
     }
 
+    @DisplayName("Bekleyen talep iptal edilir")
     @Test
-    void bekleyenTalepIptalEdilir() {
+    void cancel_whenBekliyor_iptalEdilir() {
         BloodRequest r = request(1L, 1);
 
         service.cancel("h@test.com", 1L);
@@ -124,26 +134,29 @@ class BloodRequestServiceTest {
         assertEquals(RequestStatus.CANCELLED, r.getStatus());
     }
 
+    @DisplayName("Kapanmış talep değiştirilemez")
     @ParameterizedTest
     @EnumSource(value = RequestStatus.class, names = "PENDING", mode = EnumSource.Mode.EXCLUDE)
-    void kapanmisTalepDegistirilemez(RequestStatus status) {
+    void cancel_whenKapanmis_hataFirlatir(RequestStatus status) {
         request(1L, 1).changeStatus(status);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> service.cancel("h@test.com", 1L));
+        assertEquals("Bu talep zaten kapanmış", assertThrows(IllegalArgumentException.class,
+                () -> service.cancel("h@test.com", 1L)).getMessage());
     }
 
+    @DisplayName("Başka hastanenin talebi bulunamaz")
     @Test
-    void baskaHastaneninTalebiBulunamaz() {
+    void cancel_whenBaskaHastane_hataFirlatir() {
         request(2L, 1);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> service.cancel("h@test.com", 1L));
+        assertEquals("Talep bulunamadı", assertThrows(IllegalArgumentException.class,
+                () -> service.cancel("h@test.com", 1L)).getMessage());
     }
 
+    @DisplayName("Olmayan talep bulunamaz")
     @Test
-    void olmayanTalepBulunamaz() {
-        assertThrows(IllegalArgumentException.class,
-                () -> service.fulfill("h@test.com", 99L));
+    void fulfill_whenTalepYok_hataFirlatir() {
+        assertEquals("Talep bulunamadı", assertThrows(IllegalArgumentException.class,
+                () -> service.fulfill("h@test.com", 99L)).getMessage());
     }
 }

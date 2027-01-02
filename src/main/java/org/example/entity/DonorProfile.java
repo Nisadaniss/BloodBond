@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import org.example.dto.DonorProfileRequest;
 import org.example.enums.BloodGroup;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "donor_profiles")
@@ -20,6 +21,7 @@ public class DonorProfile {
     private int weightKg;
     private String city;
     private boolean brotherhoodConsent;
+    private LocalDateTime lastBrotherAlertAt;
 
     protected DonorProfile() {
     }
@@ -38,6 +40,9 @@ public class DonorProfile {
         brotherhoodConsent = r.brotherhoodConsent();
     }
 
+    public void markBrotherAlert(LocalDateTime time) { lastBrotherAlertAt = time; }
+
+    public LocalDateTime getLastBrotherAlertAt() { return lastBrotherAlertAt; }
     public Long getId() { return id; }
     public String getFullName() { return fullName; }
     public String getPhone() { return phone; }
@@ -48,4 +53,4 @@ public class DonorProfile {
     public boolean isBrotherhoodConsent() { return brotherhoodConsent; }
 
     public Long getUserId() { return userId; }
-}
+}

@@ -49,7 +49,7 @@
         },
         async siblings() {
             const list = await api('brotherhood');
-            return card('Kan kardeşlerim', btn('Eşleşme ara', 'brotherhood/match', 'POST', 'primary') + table(['Ad','Şehir','Kan grubu','Durum',''], list.map(b => [esc(b.fullName), esc(b.city), t(b.bloodGroup), t(b.status), b.status === 'ACTIVE' ? btn('Sonlandır', `brotherhood/${b.matchId}/end`, 'PUT', 'danger', 'confirm') : b.approvedByMe ? 'Karşı onay bekleniyor' : btn('Kabul', `brotherhood/${b.matchId}/accept`, 'PUT', 'success') + btn('Reddet', `brotherhood/${b.matchId}/reject`, 'PUT', 'danger')])));
+            return card('Kan kardeşlerim', btn('Eşleşme ara', 'brotherhood/match', 'POST', 'primary') + btn('Kardeşlerime acil bildirim', 'brotherhood/alert', 'POST', 'danger', 'confirm') + table(['Ad','Şehir','Kan grubu','Durum',''], list.map(b => [esc(b.fullName), esc(b.city), t(b.bloodGroup), t(b.status), b.status === 'ACTIVE' ? btn('Sonlandır', `brotherhood/${b.matchId}/end`, 'PUT', 'danger', 'confirm') : b.approvedByMe ? 'Karşı onay bekleniyor' : btn('Kabul', `brotherhood/${b.matchId}/accept`, 'PUT', 'success') + btn('Reddet', `brotherhood/${b.matchId}/reject`, 'PUT', 'danger')])));
         },
         async emergency() {
             if (me.role === 'DONOR') {
@@ -62,7 +62,7 @@
         },
         async stock() {
             const list = await api('hospital/stock');
-            return card('Kan stokları', table(['Kan','Bileşen','Ünite','Son kullanma'], list.map(s => [t(s.bloodGroup), t(s.component), s.units, esc(s.expiresOn)])));
+            return card('Kan stokları', table(['Kan','Bileşen','Ünite','Son kullanma',''], list.map(s => [t(s.bloodGroup), t(s.component), s.units, esc(s.expiresOn), s.units > 0 ? btn('Stok çıkışı', `hospital/stock/${s.id}/remove`, 'POST', 'danger', 'stockout') : ''])));
         },
         async 'hospital-donations'() {
             const list = await api('hospital/donations');
@@ -103,7 +103,7 @@
         const sec = $('#page-' + page), head = sec.querySelector('.page-head');
         let body = sec.querySelector('.live');
         if (!body) { [...sec.children].forEach(c => c !== head && c.remove()); body = document.createElement('div'); body.className = 'live'; sec.append(body); }
-        head.querySelectorAll('button, .tag').forEach(e => e.remove());
+        head.querySelectorAll('button, .tag').forEach(e => e.id === 'mainAction' ? e.classList.add('hidden') : e.remove());
         try { body.innerHTML = await pages[page](); } catch (e) { body.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
     }
 
@@ -164,6 +164,7 @@
             if (ask === 'confirm' && !confirm('Emin misin?')) return;
             if (ask === 'reason') { const r = prompt('Ret gerekçesi:'); if (!r) return; path += '?reason=' + encodeURIComponent(r); }
             if (ask === 'group') { const g = prompt('Hastanede test edilen kan grubu (A+, 0- gibi):'); const k = bgs.find(x => x[1] === g?.trim().toUpperCase()); if (!k) return toast('Geçerli bir kan grubu gir'); path += '?bloodGroup=' + k[0]; }
+            if (ask === 'stockout') { const u = prompt('Kaç ünite çıkılacak?'); if (u === null) return; if (!/^[1-9]\d*$/.test(u.trim())) return toast('Geçerli bir miktar gir'); const r = prompt('Çıkış gerekçesi:'); if (!r || !r.trim()) return toast('Gerekçe zorunlu'); path += `?units=${u.trim()}&reason=${encodeURIComponent(r.trim())}`; }
             const res = await api(path, method);
             toast(typeof res === 'string' && res.length > 8 ? res : 'İşlem tamam');
             load(currentPage);
@@ -197,4 +198,4 @@
             load(currentPage);
         } catch (x) { toast(x.message); }
     });
-})();
+})();

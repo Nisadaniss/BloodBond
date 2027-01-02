@@ -1,17 +1,25 @@
 package org.example.entity;
 
 import org.example.enums.MatchStatus;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@Tag("unit")
 class BrotherhoodMatchTest {
+    private BrotherhoodMatch match;
+
+    @BeforeEach
+    void setUp() {
+        match = new BrotherhoodMatch(3L, 7L);
+    }
 
     @ParameterizedTest
     @CsvSource({"3, 7", "7, 3"})
-    void kucukIdHerZamanBirinciOlur(long a, long b) {
+    @DisplayName("Küçük id her zaman birinci taraftır")
+    void olustur_whenSiraKarisik_kucukIdBirinciOlur(long a, long b) {
         BrotherhoodMatch m = new BrotherhoodMatch(a, b);
         assertEquals(3L, m.getDonor1Id());
         assertEquals(7L, m.getDonor2Id());
@@ -19,30 +27,33 @@ class BrotherhoodMatchTest {
 
     @ParameterizedTest
     @ValueSource(longs = {3, 7})
-    void tekOnayYetmez(long donor) {
-        BrotherhoodMatch m = new BrotherhoodMatch(3L, 7L);
-        m.approve(donor);
-        assertTrue(m.approvedBy(donor));
-        assertEquals(MatchStatus.PENDING, m.getStatus());
+    @DisplayName("Tek onay yetmez")
+    void approve_whenTekTaraf_beklemedeKalir(long donor) {
+        match.approve(donor);
+        assertTrue(match.approvedBy(donor));
+        assertFalse(match.approvedBy(match.partnerOf(donor)));
+        assertEquals(MatchStatus.PENDING, match.getStatus());
     }
 
     @Test
-    void ikiOnaylaAktifOlur() {
-        BrotherhoodMatch m = new BrotherhoodMatch(3L, 7L);
-        m.approve(3L);
-        m.approve(7L);
-        assertEquals(MatchStatus.ACTIVE, m.getStatus());
+    @DisplayName("İki onayla kardeşlik aktif olur")
+    void approve_whenIkiTaraf_aktifOlur() {
+        match.approve(3L);
+        match.approve(7L);
+        assertEquals(MatchStatus.ACTIVE, match.getStatus());
     }
 
     @ParameterizedTest
     @CsvSource({"3, 7", "7, 3"})
-    void karsiTarafBulunur(long me, long partner) {
-        assertEquals(partner, new BrotherhoodMatch(3L, 7L).partnerOf(me));
+    @DisplayName("Karşı taraf bulunur")
+    void partnerOf_whenTaraf_digeriDoner(long me, long partner) {
+        assertEquals(partner, match.partnerOf(me));
     }
 
     @ParameterizedTest
     @CsvSource({"3, true", "7, true", "9, false"})
-    void eslesmeyeDahilMi(long donor, boolean expected) {
-        assertEquals(expected, new BrotherhoodMatch(3L, 7L).includes(donor));
+    @DisplayName("Eşleşmeye dahil olma")
+    void includes_whenIdVerildi_dogruSonuc(long donor, boolean expected) {
+        assertEquals(expected, match.includes(donor));
     }
 }

@@ -33,6 +33,7 @@ public class BloodStock {
     public void addOne() { units++; }
 
     public Long getId() { return id; }
+    public Long getHospitalId() { return hospitalId; }
     public BloodGroup getBloodGroup() { return bloodGroup; }
     public BloodComponent getComponent() { return component; }
     public int getUnits() { return units; }
@@ -41,4 +42,4 @@ public class BloodStock {
     public void remove(int amount) { units -= amount; }
 
     public void add(int amount) { units += amount; }
-}
+}

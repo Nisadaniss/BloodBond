@@ -4,6 +4,8 @@ import org.example.entity.*;
 import org.example.enums.*;
 import org.example.repository.*;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -17,6 +19,7 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+@Tag("mockito")
 @ExtendWith(MockitoExtension.class)
 class TransferServiceTest {
     @Mock UserRepository users;
@@ -55,18 +58,20 @@ class TransferServiceTest {
                 any(), any(), any(), any())).thenReturn(List.of(list));
     }
 
+    @DisplayName("Geçersiz transfer talebi kaydedilmez")
     @ParameterizedTest
     @CsvSource({"1, true, 1", "2, false, 1", "2, true, 0", "2, true, -1"})
-    void gecersizTalepKaydedilmez(long from, boolean exists, int units) {
+    void create_whenGecersiz_kaydedilmez(long from, boolean exists, int units) {
         lenient().when(hospitals.existsById(from)).thenReturn(exists);
 
-        assertThrows(IllegalArgumentException.class, () -> service.create("h@test.com",
-                from, BloodGroup.A_POS, BloodComponent.ERYTHROCYTE, units));
+        assertEquals("Geçersiz transfer talebi", assertThrows(IllegalArgumentException.class, () -> service.create("h@test.com",
+                from, BloodGroup.A_POS, BloodComponent.ERYTHROCYTE, units)).getMessage());
         verify(transfers, never()).save(any());
     }
 
+    @DisplayName("Geçerli talep kaydedilir")
     @Test
-    void gecerliTalepKaydedilir() {
+    void create_whenGecerli_kaydedilir() {
         when(hospitals.existsById(2L)).thenReturn(true);
 
         service.create("h@test.com", 2L, BloodGroup.A_POS, BloodComponent.ERYTHROCYTE, 1);
@@ -74,16 +79,18 @@ class TransferServiceTest {
         verify(transfers).save(any());
     }
 
+    @DisplayName("Gelen ve giden transferler listelenir")
     @Test
-    void ikiYondekiTransferlerListelenir() {
+    void list_whenHastane_ikiYonDeListelenir() {
         service.list("h@test.com");
 
         verify(transfers).findByFromHospitalIdOrToHospitalId(1L, 1L);
     }
 
+    @DisplayName("Onayda kaynak azalır, hedef artar")
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
-    void onaydaKaynakAzalirHedefArtar(boolean targetExists) {
+    void approve_whenStokYeterli_kaynakAzalirHedefArtar(boolean targetExists) {
         BloodTransfer t = transfer(1L, 2);
         BloodStock empty = stock(1L, 0);
         BloodStock from = stock(1L, 3);
@@ -102,19 +109,21 @@ class TransferServiceTest {
         verify(movements, times(2)).save(any());
     }
 
+    @DisplayName("Yetersiz stokta kayıt değişmez")
     @Test
-    void yetersizStoktaKayitDegismez() {
+    void approve_whenStokYetersiz_degismez() {
         transfer(1L, 5);
         source(stock(1L, 2));
 
-        assertThrows(IllegalArgumentException.class,
-                () -> service.approve("h@test.com", 1L));
+        assertEquals("Stok yetersiz", assertThrows(IllegalArgumentException.class,
+                () -> service.approve("h@test.com", 1L)).getMessage());
         verify(stocks, never()).save(any());
         verifyNoInteractions(movements);
     }
 
+    @DisplayName("Transfer reddedilir")
     @Test
-    void transferReddedilir() {
+    void reject_whenBekliyor_reddedilir() {
         BloodTransfer t = transfer(1L, 1);
 
         service.reject("h@test.com", 1L);
@@ -122,20 +131,22 @@ class TransferServiceTest {
         assertEquals(TransferStatus.REJECTED, t.getStatus());
     }
 
+    @DisplayName("İşlenmiş transfer değiştirilemez")
     @ParameterizedTest
     @EnumSource(value = TransferStatus.class, names = "PENDING", mode = EnumSource.Mode.EXCLUDE)
-    void islenmisTransferDegistirilemez(TransferStatus status) {
+    void reject_whenIslenmis_hataFirlatir(TransferStatus status) {
         transfer(1L, 1).changeStatus(status);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> service.reject("h@test.com", 1L));
+        assertEquals("Bu transfer zaten işlenmiş", assertThrows(IllegalArgumentException.class,
+                () -> service.reject("h@test.com", 1L)).getMessage());
     }
 
+    @DisplayName("Kaynak olmayan hastane onaylayamaz")
     @Test
-    void kaynakOlmayanHastaneOnaylayamaz() {
+    void approve_whenKaynakDegil_hataFirlatir() {
         transfer(3L, 1);
 
-        assertThrows(IllegalArgumentException.class,
-                () -> service.approve("h@test.com", 1L));
+        assertEquals("Transfer bulunamadı", assertThrows(IllegalArgumentException.class,
+                () -> service.approve("h@test.com", 1L)).getMessage());
     }
 }

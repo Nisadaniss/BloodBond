@@ -29,8 +29,15 @@ public class HospitalController {
         return service.reject(auth.getName(), id, reason);
     }
 
+    @PostMapping("/stock/{id}/remove")
+    public BloodStock removeStock(Authentication auth, @PathVariable("id") Long id,
+                                  @RequestParam("units") int units,
+                                  @RequestParam("reason") String reason) {
+        return service.removeStock(auth.getName(), id, units, reason);
+    }
+
     @GetMapping("/stock")
     public List<BloodStock> stock(Authentication auth) {
         return service.stock(auth.getName());
     }
-}
+}

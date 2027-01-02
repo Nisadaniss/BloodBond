@@ -6,7 +6,9 @@ import org.example.entity.DonorProfile;
 import org.example.enums.DonationStatus;
 import org.example.repository.BloodDonationRepository;
 import org.example.repository.HospitalRepository;
+import org.example.repository.DonorProfileRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -16,20 +18,27 @@ public class DonationService {
     private final HospitalRepository hospitals;
     private final DonorProfileService profiles;
     private final EligibilityService eligibility;
+    private final DonorProfileRepository donors;
 
     public DonationService(BloodDonationRepository donations, HospitalRepository hospitals,
-                           DonorProfileService profiles, EligibilityService eligibility) {
+                           DonorProfileService profiles, EligibilityService eligibility,
+                           DonorProfileRepository donors) {
         this.donations = donations;
         this.hospitals = hospitals;
         this.profiles = profiles;
         this.eligibility = eligibility;
+        this.donors = donors;
     }
 
+    @Transactional
     public BloodDonation create(String email, AppointmentRequest r) {
         DonorProfile donor = profiles.get(email);
         if (!hospitals.existsById(r.hospitalId())) {
             throw new IllegalArgumentException("Hastane bulunamadı");
         }
+        // Eş zamanlı istekler aşağıdaki kontrolleri sırayla yapsın
+        hospitals.findLockedById(r.hospitalId());
+        donors.findLockedById(donor.getId());
         if (donations.existsByDonorIdAndStatus(donor.getId(), DonationStatus.PENDING)) {
             throw new IllegalArgumentException("Bekleyen bir randevun var");
         }

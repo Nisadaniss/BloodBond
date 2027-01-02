@@ -21,6 +21,11 @@ public class BrotherhoodController {
         return "Yeni teklif sayısı: " + service.match(auth.getName());
     }
 
+    @PostMapping("/alert")
+    public String alert(Authentication auth) {
+        return "Bildirim gönderilen kan kardeşi sayısı: " + service.alert(auth.getName());
+    }
+
     @GetMapping
     public List<BrotherView> list(Authentication auth) {
         return service.list(auth.getName());
@@ -40,4 +45,4 @@ public class BrotherhoodController {
     public MatchStatus end(Authentication auth, @PathVariable("id") Long id) {
         return service.end(auth.getName(), id);
     }
-}
+}
