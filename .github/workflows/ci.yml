@@ -136,3 +136,74 @@ jobs:
         with:
           name: ai-agent-raporu
           path: target/agent
+
+  deploy:
+    name: Deploy (test ortami)
+    # needs icindeki asamalardan biri basarisiz olursa bu is calismaz
+    needs: [unit-test, integration-test, e2e-test, ai-agent-test]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    environment: test
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: bloodbond_test_env
+          # Gecici test ortami veritabani; is bitince silinir
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Build ve paketleme
+        # Testler onceki asamalarda gecti, burada tekrar calistirilmaz
+        run: mvn -B package -DskipTests
+      - name: Paketi dagitim icin sakla
+        uses: actions/upload-artifact@v7
+        with:
+          name: bloodbond-paketi
+          path: target/bloodbond-*.jar
+          if-no-files-found: error
+      - name: Test ortamina kur ve baslat
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/bloodbond_test_env
+        run: |
+          mkdir deploy
+          cp target/bloodbond-*.jar deploy/bloodbond.jar
+          cd deploy
+          nohup java -jar bloodbond.jar > app.log 2>&1 &
+          echo $! > app.pid
+      - name: Dagitimi dogrula
+        run: |
+          URL=http://localhost:8080
+          for i in $(seq 1 60); do
+            curl -fs -o /dev/null $URL/ && break
+            kill -0 $(cat deploy/app.pid) || { echo "Uygulama kapandi"; exit 1; }
+            sleep 2
+          done
+          curl -fsS -o /dev/null $URL/
+          echo "Arayuz aciliyor"
+          # Kayit ve giris: uygulamanin veritabanina yazip okuyabildigini gosterir
+          curl -fsS -H 'Content-Type: application/json' \
+            -d '{"email":"deploy@test.com","password":"Deploy-Kontrol-123","role":"DONOR"}' \
+            $URL/api/users/register
+          echo
+          curl -fsS -u deploy@test.com:Deploy-Kontrol-123 $URL/api/users/me
+          echo
+          echo "### Deploy basarili: uygulama test ortaminda calisti ve dogrulandi" >> $GITHUB_STEP_SUMMARY
+      - name: Uygulama logu
+        if: failure()
+        run: cat deploy/app.log
+      - name: Uygulamayi durdur
+        if: always()
+        run: '[ -f deploy/app.pid ] && kill $(cat deploy/app.pid) || true'
