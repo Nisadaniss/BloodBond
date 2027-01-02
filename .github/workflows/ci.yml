@@ -22,13 +22,15 @@ jobs:
           java-version: '25'
           cache: maven
       - name: Birim ve Mockito testleri
-        run: mvn -B test
+        run: mvn -B test jacoco:report
       - name: Test raporlarini sakla
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: unit-test-raporlari
-          path: target/surefire-reports
+          path: |
+            target/surefire-reports
+            target/site/jacoco
 
   integration-test:
     name: Integration Test
@@ -101,3 +103,36 @@ jobs:
         with:
           name: e2e-test-raporlari
           path: target/failsafe-reports
+
+  ai-agent-test:
+    name: AI Agent Test
+    needs: [unit-test, integration-test, e2e-test]
+    # Onceki asama basarisiz olsa da calisir: hatayi analiz edip raporlar
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Test raporlarini indir
+        uses: actions/download-artifact@v7
+        with:
+          pattern: '*-raporlari'
+          path: target/reports
+      - name: Derle
+        run: mvn -B test-compile dependency:build-classpath -Dmdep.outputFile=target/cp.txt
+      - name: AI Agent
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: java -Dfile.encoding=UTF-8 -Dstdout.encoding=UTF-8 -cp "target/test-classes:target/classes:$(cat target/cp.txt)" org.example.agent.QualityAgent
+      - name: AI Agent raporunu sakla
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: ai-agent-raporu
+          path: target/agent
