@@ -192,10 +192,10 @@
             if (id === 'appointment') await api('donations', 'POST', f);
             if (id === 'request') await api('hospital/requests', 'POST', f);
             if (id === 'transfer') await api('hospital/transfers?' + new URLSearchParams(f), 'POST');
-            if (id === 'campaign') await api('hospital/campaigns', 'POST', f);
+            if (id === 'campaign') await api('hospital/campaign', 'POST', f);
             if (id === 'staff') await api('hospital/staff', 'POST', f);
             toast('Kaydedildi');
             load(currentPage);
         } catch (x) { toast(x.message); }
     });
-})();
+})();
