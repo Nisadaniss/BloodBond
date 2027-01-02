@@ -57,7 +57,7 @@ public class HospitalDonationService {
         return donation;
     }
 
-
+    @Transactional
     public BloodDonation reject(String email, Long id, String reason) {
         if (reason == null || reason.isBlank()) {
             throw new IllegalArgumentException("Ret gerekçesi zorunlu");
@@ -120,4 +120,4 @@ public class HospitalDonationService {
             case PLASMA -> 365;
         };
     }
-}
+}
